@@ -1,0 +1,129 @@
+# CI: lint, testlar va build. /ci shu andozadan loyihada .github/workflows/ci.yml ni yaratadi.
+# O'rinbosarlar (qoidalar.md, 3-bo'lim):
+#   <CHECKOUT_V>, <SETUP_NODE_V>   actions/* ning README'dagi major tegi, masalan v7 (har gal rasmiy manbadan)
+#   <SETUP_UV_SHA> <SETUP_UV_V>    astral-sh/setup-uv: to'liq commit SHA va versiya izohi (actions/* dan tashqari hamma action shunday)
+#   <GOLANGCI_SHA> <GOLANGCI_V>    golangci/golangci-lint-action: SHA va versiya; <GOLANGCI_LINT_V> linter versiyasi (README'dan)
+#   <PY_PAPKA>, <FE_PAPKA>         pyproject.toml va package.json turgan papka: "." , "backend" yoki "frontend"
+#   <SETUP_GO_V>, <GO_PAPKA>       actions/setup-go major tegi; go.mod turgan papka
+#   <VERSIYA>                      postgres image tegi: docker-compose.yml dagi bilan bir xil
+#   <SXEMA>                        .env.example dagi DATABASE_URL sxemasi (postgresql, postgresql+asyncpg,
+#                                  postgresql+psycopg): noto'g'ri sxema CI testlarini yiqitadi
+# Loyihada yo'q vosita qadami olib tashlanadi. Loyihada yo'q job butunlay olib tashlanadi.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# PR'ga yangi push kelsa, eski tekshiruv bekor qilinadi. main'ga har push o'z guruhida (github.sha):
+# bir guruhda faqat bitta pending run turadi va yangisi uni bekor qiladi, ketma-ket merge'larda
+# o'rtadagi commit tekshiruvsiz qolmasin.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: <PY_PAPKA>
+    # Testlar PostgreSQL talab qilmasa, services va env bloklari olib tashlanadi.
+    services:
+      postgres:
+        image: postgres:<VERSIYA> # docker-compose.yml dagi versiya bilan bir xil
+        env:
+          POSTGRES_PASSWORD: postgres
+        # -h 127.0.0.1: init paytidagi vaqtinchalik server faqat socket'da, testlar esa TCP orqali ulanadi.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    env:
+      # Faqat CI dagi vaqtinchalik baza uchun test qiymati, maxfiy emas. Haqiqiy kalitlar bu yerga yozilmaydi.
+      DATABASE_URL: <SXEMA>://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+
+      - uses: astral-sh/setup-uv@<SETUP_UV_SHA> # <SETUP_UV_V>
+        with:
+          enable-cache: true
+
+      - name: Bog'liqliklar
+        run: uv sync --locked
+
+      - name: Ruff
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+
+      # Django bo'lsa: uv run --locked python manage.py check
+
+      - name: Testlar
+        run: uv run --locked pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: <FE_PAPKA>
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+
+      - uses: actions/setup-node@<SETUP_NODE_V>
+        with:
+          node-version: lts/* # loyihada .nvmrc bo'lsa: node-version-file: <FE_PAPKA>/.nvmrc
+          cache: npm
+          cache-dependency-path: <FE_PAPKA>/package-lock.json
+
+      - run: npm ci
+
+      - name: ESLint
+        run: node_modules/.bin/eslint .
+
+      - name: TypeScript
+        run: node_modules/.bin/tsc --noEmit
+
+      - name: Vitest
+        run: node_modules/.bin/vitest run
+
+      - name: Build
+        run: npm run build
+
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: <GO_PAPKA>
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+
+      - uses: actions/setup-go@<SETUP_GO_V>
+        with:
+          go-version-file: <GO_PAPKA>/go.mod
+          cache-dependency-path: <GO_PAPKA>/go.sum
+
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+
+      - name: go vet
+        run: go vet ./...
+
+      # .golangci.yml bo'lsa, izohdan chiqariladi (parametrlar action README'sidan):
+      # - uses: golangci/golangci-lint-action@<GOLANGCI_SHA> # <GOLANGCI_V>
+      #   with:
+      #     version: <GOLANGCI_LINT_V>
+      #     working-directory: <GO_PAPKA>
+
+      - name: Testlar
+        run: go test -race ./...

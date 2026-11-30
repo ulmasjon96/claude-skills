@@ -1,0 +1,131 @@
+# Monorepo CI: faqat o'zgargan qismlar tekshiriladi. /ci shu andozadan .github/workflows/ci.yml ni yaratadi.
+# Qoidalar: qoidalar.md, 7-bo'lim va ~/.claude/umumiy/monorepo.md, 6-bo'lim.
+# O'rinbosarlar: <CHECKOUT_V> va boshqa versiyalar ci.yml dagidek (qoidalar.md, 3-bo'lim).
+# Qismlar docs/PROJECT_MAP.md dagi "Qismlar" jadvalidan olinadi: har qism uchun `qism` qatori, output va job.
+# Qism job'lariga ci.yml dagi mos job (python, frontend, go) to'liq ko'chiriladi: qadamlar, job darajasidagi
+# services va env (PostgreSQL, DATABASE_URL) ham. defaults.run.working-directory faqat run: qadamlariga
+# ta'sir qiladi: uses: qadamlaridagi yo'llar (cache-dependency-path, go-version-file) qism papkasi bilan.
+# Branch himoyasida faqat `ci-ok` majburiy qilinadi.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# PR'da eski tekshiruv bekor qilinadi. main'ga har push o'z guruhida (github.sha): bir guruhda faqat
+# bitta pending run turadi, yangisi uni bekor qiladi. Shunda keyingi run `github.event.before` dan diff
+# olib, bekor qilingan commit'dagi qismni tekshirmay qolmaydi (bekor qilingan natijada ci-ok ham yiqiladi).
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      backend: ${{ steps.qismlar.outputs.backend }}
+      bot: ${{ steps.qismlar.outputs.bot }}
+      webapp: ${{ steps.qismlar.outputs.webapp }}
+      agent: ${{ steps.qismlar.outputs.agent }}
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+        with:
+          fetch-depth: 0
+
+      - name: O'zgargan qismlar
+        id: qismlar
+        env:
+          NUQTA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          hammasi=""
+          if [ -z "$NUQTA" ] || ! git cat-file -e "$NUQTA^{commit}" 2>/dev/null; then
+            hammasi=1
+          else
+            fayllar=$(git diff --name-only "$NUQTA" HEAD)
+            if printf '%s\n' "$fayllar" | grep -q '^\.github/workflows/'; then hammasi=1; fi
+          fi
+          # qism <nom> <yo'l prefikslari...>: qism papkasi va "Bog'liq" ustunidagi yo'llar
+          qism() {
+            nom=$1; shift
+            natija=false
+            if [ -n "$hammasi" ]; then natija=true; else
+              for p in "$@"; do
+                if printf '%s\n' "$fayllar" | grep -q "^$p"; then natija=true; break; fi
+              done
+            fi
+            echo "$nom=$natija" >> "$GITHUB_OUTPUT"
+            echo "$nom: $natija"
+          }
+          qism backend backend/ shared/ docker-compose
+          qism bot bot/ shared/
+          qism webapp webapp/
+          qism agent agent/
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+      # ci.yml dagi python job qadamlari (setup-uv, uv sync --locked, ruff, pytest)
+
+  bot:
+    needs: changes
+    if: needs.changes.outputs.bot == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+      # ci.yml dagi python job qadamlari
+
+  webapp:
+    needs: changes
+    if: needs.changes.outputs.webapp == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: webapp
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+      # ci.yml dagi frontend job qadamlari (setup-node, npm ci, eslint, tsc, vitest, build)
+
+  agent:
+    needs: changes
+    if: needs.changes.outputs.agent == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+      # ci.yml dagi go job qadamlari (setup-go, gofmt, go vet, go test -race)
+
+  # Yagona majburiy tekshiruv. O'tkazib yuborilgan qism "Success", yiqilgani yoki bekor qilingani - xato.
+  ci-ok:
+    if: always()
+    needs: [changes, backend, bot, webapp, agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Natija
+        env:
+          NATIJALAR: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Natijalar: $NATIJALAR"
+          case " $NATIJALAR " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

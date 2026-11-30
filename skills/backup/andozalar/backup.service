@@ -1,0 +1,21 @@
+# /backup andozasi: loyihada deploy/backup/<loyiha>-backup.service
+# Direktivalar: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
+# Root bilan ishlaydi: docker compose exec docker guruhini talab qiladi, u esa amalda root huquqi.
+[Unit]
+Description=<loyiha> backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# oneshot'da start timeout standart holatda o'chiq: osilgan pg_dump unit'ni cheksiz "activating" da
+# ushlaydi va keyingi kechalar backup ishlamaydi. Qiymat eng katta backup vaqtidan uzunroq.
+TimeoutStartSec=4h
+WorkingDirectory=/opt/<loyiha>
+# BACKUP_* sozlamalari va ALERT_* (600, egasi root). Maxfiy kalit bu yerda yo'q.
+EnvironmentFile=/etc/<loyiha>/backup.env
+ExecStart=/opt/<loyiha>/deploy/backup/backup.sh
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+NoNewPrivileges=yes

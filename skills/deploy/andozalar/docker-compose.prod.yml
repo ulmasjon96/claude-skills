@@ -1,0 +1,83 @@
+# Production compose. Kerakmas servislarni olib tashlang, <loyiha> ni almashtiring.
+# Portlar faqat 127.0.0.1 ga bog'lanadi: tashqariga host nginx chiqaradi.
+# Umumiy serverda 80, 443, 5432 va 8000 host portlari ishlatilmaydi (server.md).
+# Maxfiy qiymatlar bitta .env da, lekin har servis faqat o'ziga keraklisini `environment:` orqali oladi
+# (compose ularni .env dan o'qiydi). `env_file: .env` ishlatilmaydi: u bot tokeni va JWT'ni bazaga ham
+# beradi va har konteynerning `docker inspect` ida ko'rinadi.
+# IMAGE_TAG (commit hash) .env da turadi: yangilash va rollback uni u yerga yozadi (deploy-formati.md).
+# Faqat shell'da export qilingan teg keyingi SSH sessiyada yo'qoladi va `up -d` eski image'ga qaytardi.
+name: <loyiha>
+
+# Loglar cheklangan: json-file drayveri o'zi rotatsiya qilmaydi, umumiy serverda esa daemon.json ga
+# tegilmaydi (server.md). Har servisda `logging: *loglar`, yangi servis qo'shilsa unga ham.
+x-loglar: &loglar
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *loglar
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:?POSTGRES_USER .env da bo'lishi kerak}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env da bo'lishi kerak}"
+      POSTGRES_DB: "${POSTGRES_DB:?POSTGRES_DB .env da bo'lishi kerak}"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1: init paytidagi vaqtinchalik server faqat socket'da, uni "tayyor" deb hisoblamaslik uchun
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # ports yo'q: baza faqat compose ichki tarmog'ida. .env dagi DATABASE_URL host'i: db
+
+  backend:
+    build: ./backend
+    image: <loyiha>-backend:${IMAGE_TAG:?IMAGE_TAG .env da bo'lishi kerak}
+    restart: unless-stopped
+    logging: *loglar
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL .env da bo'lishi kerak}"
+      # backend config'idagi qolgan har bir nom shu ko'rinishda: <NOM>: "${<NOM>:?<NOM> .env da bo'lishi kerak}"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:?BACKEND_PORT .env da bo'lishi kerak}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  bot:
+    build: ./bot
+    image: <loyiha>-bot:${IMAGE_TAG:?IMAGE_TAG .env da bo'lishi kerak}
+    restart: unless-stopped
+    logging: *loglar
+    environment:
+      BOT_TOKEN: "${BOT_TOKEN:?BOT_TOKEN .env da bo'lishi kerak}"
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL .env da bo'lishi kerak}"
+      # bot config'idagi qolgan nomlar (ADMIN_IDS, WEBHOOK_SECRET ...) shu ko'rinishda
+    depends_on:
+      db:
+        condition: service_healthy
+    # webhook bo'lsa: ports: ["127.0.0.1:${BOT_PORT}:8080"]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:?VITE_API_URL .env da bo'lishi kerak}
+    image: <loyiha>-frontend:${IMAGE_TAG:?IMAGE_TAG .env da bo'lishi kerak}
+    restart: unless-stopped
+    logging: *loglar
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:?FRONTEND_PORT .env da bo'lishi kerak}:8080" # nginx-unprivileged 8080 da
+
+volumes:
+  pgdata:

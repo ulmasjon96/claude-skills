@@ -1,0 +1,34 @@
+# Shaxsiy sozlamalar: ichida autoMode muhiti, server manzillari va loyiha nomlari bor.
+# Bu fayllar GitHub'ga yuklanmasin.
+settings.NUSXA-faqat-korish.json
+.claude/settings.local.json
+
+# Zaxira nusxalar: faqat shu kompyuter uchun, ichida eski settings.json ham bor.
+zaxira/
+*.bak
+
+# Maxfiy fayllar va settings.json nusxalari (zaxira.sh, qo'lda olingan nusxa), shifrlangan zaxira.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# settings.json ataylab ildizga bog'lanmagan: nusxa qaysi papkaga tushsa ham repo'ga kirmaydi.
+# Repo'ga kerakli sozlama andozasi boshqa nom bilan turadi (settings.tizim.json kabi).
+settings.json
+settings-*.json
+*.gpg
+
+# Windows, macOS, Python va Node qoldiqlari (umumiy/git.md, 8-bo'lim). dist/, build/, media/
+# ildizga bog'langan: ichki papkadagi andoza va Go paketi (internal/build/) yashirilmaydi.
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+/dist/
+/build/
+/media/
+*.log

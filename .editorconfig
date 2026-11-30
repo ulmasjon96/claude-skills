@@ -1,0 +1,12 @@
+# Windows muharrirlari uchun: tizim fayllari LF va BOM'siz UTF-8 bo'lishi shart.
+# VS Code uchun "EditorConfig for VS Code" kengaytmasi kerak.
+root = true
+
+[*]
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+
+[*.py]
+indent_style = space
+indent_size = 4

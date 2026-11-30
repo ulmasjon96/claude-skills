@@ -1,0 +1,77 @@
+# GitHub Pages: Vite build va deploy. /deploy github-pages shu andozadan loyihada
+# .github/workflows/pages.yml ni yaratadi. O'rinbosarlar (github-pages.md, 6-bo'lim):
+#   <PAPKA>  package.json turgan papka: "frontend" yoki "."
+#   <BASE>   project sayt: /<repo>/, user sayt yoki custom domen: /
+#   <CHECKOUT_V>, <SETUP_NODE_V>, <CONFIGURE_PAGES_V>, <UPLOAD_ARTIFACT_V>, <DEPLOY_PAGES_V>
+#            actions/* ning README'dagi major tegi (masalan v5): har gal WebFetch bilan, xotiradan emas
+# Oldindan GitHub'da: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Build va deploy alohida job'larda: `npm ci` va build (uchinchi tomon paketlari kodi) `pages: write` va
+# `id-token: write` ni ko'rmaydi, ular faqat deploy job'ida. actions/* GitHub'ning o'z action'lari: major
+# teg bilan (skills/ci/qoidalar.md, 3-bo'lim). Uchinchi tomon action qo'shilsa, u to'liq commit SHA bilan.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Bir vaqtda bitta deploy. Boshlangan deploy to'xtatilmaydi, oxirigacha bajariladi.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read # configure-pages sayt sozlamasini o'qiydi
+    defaults:
+      run:
+        working-directory: <PAPKA>
+    steps:
+      - uses: actions/checkout@<CHECKOUT_V>
+        with:
+          persist-credentials: false # token .git/config da qolmasin: build skriptlari uni o'qiy olmaydi
+
+      - uses: actions/setup-node@<SETUP_NODE_V>
+        with:
+          node-version: lts/* # loyihada .nvmrc bo'lsa: node-version-file: <PAPKA>/.nvmrc
+          cache: npm
+          cache-dependency-path: <PAPKA>/package-lock.json
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build -- --base=<BASE>
+        env:
+          # VITE_ qiymatlari bundle'ga yoziladi va hammaga ochiq: secrets emas, repo Variables (vars.) dan.
+          # Loyiha ishlatmaydigan qatorni olib tashlang.
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+      - name: SPA marshrutlari uchun 404.html
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@<CONFIGURE_PAGES_V>
+
+      - uses: actions/upload-pages-artifact@<UPLOAD_ARTIFACT_V>
+        with:
+          path: <PAPKA>/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@<DEPLOY_PAGES_V>

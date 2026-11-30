@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "excludedCommands": [
+      "docker ps *",
+      "docker images *",
+      "docker compose ps *",
+      "git fetch *",
+      "git pull *",
+      "gh pr view *",
+      "gh pr list *",
+      "gh pr checks *",
+      "gh run list *",
+      "gh run view *"
+    ],
+    "filesystem": {
+      "denyRead": [
+        "~/**/.env",
+        "~/**/.env.*",
+        "~/**/*.env",
+        "~/**/.envrc",
+        "~/**/*.pem",
+        "~/**/*.key",
+        "~/**/*.p12",
+        "~/**/*.pfx",
+        "~/**/*.jks",
+        "~/**/*.keystore",
+        "~/**/*.tfvars",
+        "~/**/id_rsa*",
+        "~/**/id_ed25519*",
+        "~/**/service-account*.json",
+        "~/**/terraform.tfstate*",
+        "~/**/.pgpass",
+        "~/**/.netrc",
+        "~/**/.pypirc",
+        "~/**/credentials.json",
+        "~/**/secrets.yml",
+        "~/**/secrets.yaml",
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.config/age",
+        "~/maxfiy",
+        "~/.npmrc",
+        "~/.kube/config",
+        "~/.docker/config.json",
+        "~/.config/rclone/rclone.conf",
+        "~/.git-credentials",
+        "~/.config/git/credentials",
+        "~/.config/gh/hosts.yml",
+        "~/.claude/.credentials.json",
+        "~/.zsh_history",
+        "~/.bash_history",
+        "~/.psql_history",
+        "~/.python_history"
+      ],
+      "allowRead": [
+        "~/**/.env.example",
+        "~/**/cacert.pem"
+      ],
+      "allowWrite": [
+        "~/.npm",
+        "~/.cache/uv",
+        "~/.cache/pip",
+        "~/go/pkg/mod",
+        "~/.cache/go-build"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "*.github.com",
+        "*.githubusercontent.com",
+        "registry.npmjs.org",
+        "registry.yarnpkg.com",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "packagist.org",
+        "*.packagist.org",
+        "proxy.golang.org",
+        "sum.golang.org"
+      ]
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(*.env)",
+      "Edit(!.env.example)",
+      "Edit(.envrc)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.env)",
+      "Read(!.env.example)",
+      "Read(.envrc)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(~/.ssh/**)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Read(//**/*.p12)",
+      "Read(//**/*.pfx)",
+      "Read(//**/*.jks)",
+      "Read(//**/*.keystore)",
+      "Read(//**/id_rsa*)",
+      "Read(//**/id_ed25519*)",
+      "Read(//**/.pgpass)",
+      "Read(//**/.netrc)",
+      "Read(//**/.pypirc)",
+      "Read(~/.npmrc)",
+      "Read(~/.aws/**)",
+      "Read(~/.kube/config)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.config/rclone/rclone.conf)",
+      "Read(~/.config/age/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/maxfiy/**)",
+      "Read(~/.git-credentials)",
+      "Read(~/.config/git/credentials)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.zsh_history)",
+      "Read(~/.bash_history)",
+      "Read(~/.psql_history)",
+      "Read(~/.python_history)",
+      "Read(//**/credentials.json)",
+      "Read(//**/service-account*.json)",
+      "Read(//**/secrets.yml)",
+      "Read(//**/secrets.yaml)",
+      "Read(//**/*.tfvars)",
+      "Read(//**/terraform.tfstate*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/.claude/hooks/pre-himoya.py\"; [ -f \"$f\" ] || { echo \"pre-himoya hook skripti topilmadi: $f. ~/.claude/hooks symlink'ini va claude-tizim repo'sidagi hooks/ papkasini tekshiring yoki claude-tizim/ornatish.sh ni qayta ishga tushiring. Tiklash: claude-tizim/README.md, 6-bo'lim.\" >&2; exit 2; }; python3 \"$f\"; k=$?; [ \"$k\" = 0 ] || [ \"$k\" = 2 ] || { echo \"pre-himoya hook $k kod bilan tugadi (python3 topilmadi yoki skript yiqildi), amal bloklandi. Tekshirish: python3 ~/.claude/hooks/test_pre_himoya.py. Tiklash: claude-tizim/README.md, 6.1-bo'lim.\" >&2; exit 2; }; exit \"$k\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$HOME/.claude/hooks/post-format.py\"; [ -f \"$f\" ] || { echo \"post-format hook skripti topilmadi: $f. Formatlash o'tkazib yuborildi.\" >&2; exit 1; }; exec python3 \"$f\"",
+            "timeout": 120,
+            "statusMessage": "Formatlash va lint..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ h=$(readlink -f \"$HOME/.claude/hooks\") && [ -d \"$h\" ] && n=\"${h%/*}/settings.NUSXA-faqat-korish.json\" && { chmod u+w \"$n\"; cp \"$HOME/.claude/settings.json\" \"$n\" && chmod a-w \"$n\"; }; } >/dev/null 2>&1; exit 0",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "f=\"$HOME/.claude/hooks/git-shaxs.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

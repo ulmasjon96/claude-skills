@@ -1,0 +1,23 @@
+{
+  "versiya": "v0.0.0",
+  "raqam": 1,
+  "sana": "YYYY-MM-DDTHH:MM:SSZ",
+  "muddati": "YYYY-MM-DDTHH:MM:SSZ",
+  "ulush": 5,
+  "rollback": false,
+  "dan_versiya": "",
+  "fayllar": [
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "url": "https://github.com/<egasi>/<repo>/releases/download/v0.0.0/<nom>-linux-amd64",
+      "sha256": "<SHA256SUMS dagi hash>"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "url": "https://github.com/<egasi>/<repo>/releases/download/v0.0.0/<nom>-linux-arm64",
+      "sha256": "<SHA256SUMS dagi hash>"
+    }
+  ]
+}

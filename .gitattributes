@@ -1,0 +1,3 @@
+# Repoda ham, ishchi papkada ham qator oxiri doim LF bo'lsin.
+# Windows'dagi git (core.autocrlf=true) fayllarni CRLF ga aylantirib, tizimni buzmasligi uchun.
+* text=auto eol=lf

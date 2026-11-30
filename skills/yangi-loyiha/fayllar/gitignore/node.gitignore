@@ -1,0 +1,42 @@
+# Maxfiy ma'lumotlar: faqat .env.example commit qilinadi
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+/dist/
+/build/
+/coverage/
+npm-debug.log*
+.npm/
+
+# Python qoldiqlari (aralash loyiha yoki skriptlar)
+__pycache__/
+.venv/
+
+# Foydalanuvchi yuklagan fayllar (MEDIA_ROOT, uploads)
+/media/
+
+# Loglar
+*.log
+/logs/
+
+# Tizim va muharrir (kerak bo'lsa olib tashlang)
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Claude Code (shaxsiy fayllar)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Backup'lar va dump'lar: git'ga tushmaydi (~/.claude/umumiy/backup.md, B-08)
+/backups/
+*.dump
+*.age
+*.gpg
+
+# Ichki baho (soat va narx): mijozga topshiriladigan repo'ga tushmaydi
+docs/BAHO.md

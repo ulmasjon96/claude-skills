@@ -1,0 +1,47 @@
+# Maxfiy ma'lumotlar: faqat .env.example commit qilinadi
+.env
+.env.*
+!.env.example
+
+# Go: build natijasi, test va coverage fayllari
+/dist/
+/build/
+*.test
+*.out
+coverage.out
+coverage.html
+coverage.txt
+
+# Node.js va Python qoldiqlari (aralash loyiha yoki skriptlar)
+node_modules/
+__pycache__/
+.venv/
+
+# Foydalanuvchi yuklagan fayllar (MEDIA_ROOT, uploads)
+/media/
+
+# Kalitlar (reliz imzosi, TLS): repo'ga tushmaydi
+*.key
+*.pem
+
+# Loglar
+*.log
+
+# Tizim va muharrir (kerak bo'lsa olib tashlang)
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Claude Code (shaxsiy fayllar)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Backup'lar va dump'lar: git'ga tushmaydi (~/.claude/umumiy/backup.md, B-08)
+/backups/
+*.dump
+*.age
+*.gpg
+
+# Ichki baho (soat va narx): mijozga topshiriladigan repo'ga tushmaydi
+docs/BAHO.md

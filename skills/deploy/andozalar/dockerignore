@@ -1,0 +1,17 @@
+# Image ichiga tushmasligi kerak bo'lgan fayllar. .env image'ga tushsa, maxfiy kalitlar oshkor bo'ladi.
+# Docker bu faylni build KONTEKSTI ildizidan o'qiydi: compose'dagi har `build: ./backend`,
+# `context: ./frontend` papkasiga alohida nusxa qo'yiladi (backend/.dockerignore, ...).
+# Loyiha ildizidagi .dockerignore faqat kontekst `.` bo'lsa ishlaydi.
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/dist
+backups
+*.dump
+docs

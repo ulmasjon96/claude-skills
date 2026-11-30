@@ -1,0 +1,13 @@
+# /backup andozasi: loyihada deploy/backup/<loyiha>-backup.timer
+# Vaqt server vaqtida (timedatectl). Direktivalar: https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html
+[Unit]
+Description=<loyiha> backup jadvali
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+# Server o'chiq bo'lgan paytdagi ish yoqilgach bajariladi
+Persistent=true
+
+[Install]
+WantedBy=timers.target

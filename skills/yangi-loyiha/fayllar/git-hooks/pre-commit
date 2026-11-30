@@ -1,0 +1,10 @@
+#!/bin/sh
+# Claude ish tizimi: commit qilinayotgan o'zgarishlarda maxfiy ma'lumot (token, parol, kalit) bormi, tekshiradi.
+# /yangi-loyiha o'rnatgan. Tekshiruv va naqshlar: ~/.claude/hooks/maxfiy-tekshir.py
+# Topilma noto'g'ri bo'lsa va commit baribir kerak bo'lsa: git commit --no-verify
+f="$HOME/.claude/hooks/maxfiy-tekshir.py"
+if [ ! -f "$f" ] || ! command -v python3 >/dev/null 2>&1; then
+  echo "OGOHLANTIRISH: maxfiy ma'lumot tekshiruvi o'tkazib yuborildi: $f yoki python3 topilmadi." >&2
+  exit 0
+fi
+exec python3 "$f"
